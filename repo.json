@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Inventory",
     "InternalName": "SentinelInventory",
-    "AssemblyVersion": "0.1.0.0",
+    "AssemblyVersion": "0.1.0.1",
     "Description": "Find items, review protected cleanup suggestions and track supplies. Use /sinventory to open Sentinel Inventory. Works independently of Sentinel Hub.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelInventory",
@@ -20,12 +20,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelInventory/main/assets/icon.png",
     "Punchline": "Find items, review protected cleanup suggestions and track supplies.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.0",
+    "TestingAssemblyVersion": "0.1.0.1",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.0/SentinelInventory.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.0/SentinelInventory.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.0/SentinelInventory.zip",
-    "LastUpdate": 1797638961
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.1/SentinelInventory.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.1/SentinelInventory.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelInventory/releases/download/v0.1.0.1/SentinelInventory.zip",
+    "LastUpdate": 1797723549
   }
 ]
