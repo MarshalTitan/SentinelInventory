@@ -56,6 +56,8 @@ Minima, favorites, category rules and appearance apply across characters using t
 
 - Local IPC `Sentinel.SentinelInventory.Summary.v1` returns free slots, review count and number of low supplies.
 - Local IPC `Sentinel.SentinelInventory.Readiness.v1` returns a short list of low supplies for Hub Readiness. Disable **Share warnings with Hub Readiness** to return an empty string. The aggregate widget remains available.
+- `Sentinel.SentinelInventory.Lookup.v1` takes a base item ID and opens Search. It returns true on acceptance.
+- `Sentinel.SentinelInventory.Stock.v1` takes a base item ID and returns a local JSON array of Location, Count and ObservedUnix. Counts combine quality variants per location. A blank response means unavailable. An empty array means no observed locations for that item. A closed retainer or saddlebag may have changed since the recorded time. These observations never authorize transfers or mark items safe for consumption. Both endpoints require the active character and the framework thread. No retainer names or character identifiers are returned.
 - SentinelCore signals carry numeric shortage counts and read warnings to listeners such as Sentinel Rewind.
 
 ## Build and validate

@@ -27,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
             host = new SentinelHost(pi, commands, "SentinelInventory", "Sentinel Inventory", "/sinventory",
                 settings, Save, feature.Pages, feature.Draw, feature.ExtraDraw, feature.Command,
                 feature.Summary);
+            feature.ConnectStock(pi, host.Reveal);
         }
         catch { feature.Dispose(); throw; }
     }

@@ -52,7 +52,18 @@ def packages(prepare):
     return libraries
 
 
+def verify_hub():
+    src = Path("Plugin.cs").read_text(encoding="utf-8-sig")
+    command = "/s" + name.removeprefix("Sentinel").lower()
+    route = f'"{name}", "{props.findtext("PropertyGroup/Name")}", "{command}"'
+    if (route not in src or "SentinelHost" not in src or "feature.Summary" not in src
+            or props.findtext("PropertyGroup/SupportsProfiles") != "true"):
+        raise ValueError("Hub host, approved command, summary and Profiles are required")
+    print(f"PASS {name} Hub host and approved settings route {command}")
+
+
 def validate(libraries):
+    verify_hub()
     with zipfile.ZipFile(installer) as z:
         files = set(libraries) | {name + ext for ext in (".json", ".dll", ".deps.json")} | {"assets/icon.png"}
         if sorted(files) != sorted(z.namelist()) or z.testzip() is not None:

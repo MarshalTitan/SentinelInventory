@@ -114,6 +114,33 @@ var custom = new Settings { Supplies = [new(100, SupplyGroup.Item, 13)] };
 var exact = Analyzer.Build(stale, stored, custom, id => lookup.GetValueOrDefault(id) ?? ItemInfo.Missing(id), _ => null);
 Check(exact.Low == 0 && exact.Supplies[0].Count == 13 && exact.Rows.Single(x => x.Item.Id == 100).Shields.Length > 0,
     "Watch protects exact minimum and excludes retainer");
+var stockReport = Analyzer.Build(stale, [older], options,
+    id => lookup.GetValueOrDefault(id) ?? ItemInfo.Missing(id), _ => null);
+var stock = new StockIndex(stockReport, now, true);
+var locations = JsonConvert.DeserializeObject<StockRow[]>(stock.Fetch(100))!;
+Check(locations.Length == 3 && locations.Sum(r => r.Count) == 22, "Read-only local lookup preserves each storage page");
+Check(locations.Single(r => r.Location.Contains("Retainer 2")).ObservedUnix == new DateTimeOffset(older.SeenUtc).ToUnixTimeSeconds(),
+    "Remembered timestamps are never promoted to current evidence");
+stock.UpdateTime(now.AddMinutes(1));
+var nextStock=JsonConvert.DeserializeObject<StockRow[]>(stock.Fetch(100))!;
+Check(nextStock.Single(x=>x.Location=="Inventory 1").ObservedUnix == new DateTimeOffset(now.AddMinutes(1)).ToUnixTimeSeconds()
+    && nextStock.Single(x=>x.Location.Contains("Retainer")).ObservedUnix == new DateTimeOffset(older.SeenUtc).ToUnixTimeSeconds(),
+    "Rechecking unchanged bags updates live timestamps only");
+Check(!new StockIndex(stockReport,now,false).Fetch(100).Contains("Retainer"), "Disabled storage memory omits saved observations");
+Check(stock.Fetch(0) == "" && stock.Fetch(500000)=="" && stock.Fetch(999)=="[]", "Invalid request differs from no known locations");
+Check(JsonConvert.DeserializeObject<StockRow[]>(stock.Fetch(200))!.Single(x=>x.Location=="Inventory 1").Count==5,
+    "Quantities merge quality variants per location");
+var noIds = Newtonsoft.Json.Linq.JArray.Parse(stock.Fetch(100));
+Check(noIds.All(t=>((Newtonsoft.Json.Linq.JObject)t).Properties().Select(p=>p.Name).Order().SequenceEqual(new[]{"Count","Location","ObservedUnix"})),
+    "Response is limited to labels, counts and timestamps");
+using (var links = Demo.Create(options))
+{
+    int opened=0;
+    Check(!links.OpenSearch(0,()=>opened++) && links.OpenSearch(100,()=>opened++) && opened==1 &&
+        links.SearchText=="#100" && options.Page==1,"Direct search uses exact item ID and opens once");
+    links.Dispose();
+    Check(!links.OpenSearch(100,()=>opened++) && opened==1, "Inactive plugin refuses direct lookups");
+}
 if (args.Contains("--ui")) NativeUi.Run(Check);
 SentinelInventory.SurfaceTests.Run();
 Console.WriteLine($"Sentinel Inventory · {assertions} assertions passed");

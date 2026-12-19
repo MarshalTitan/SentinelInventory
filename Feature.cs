@@ -144,6 +144,8 @@ internal sealed partial class Feature : IDisposable
             }
             if (!forceAnalysis && observation != null && observation.SameContents(snapshot))
             {
+                checkedUtc = snapshot.SeenUtc;
+                stockIndex?.UpdateTime(checkedUtc);
                 status = $"Checked {snapshot.SeenUtc.ToLocalTime():HH:mm:ss}";
                 return;
             }
@@ -169,6 +171,8 @@ internal sealed partial class Feature : IDisposable
 
     internal void Publish(Observation snapshot, Report next)
     {
+        checkedUtc = snapshot.SeenUtc;
+        stockIndex = null;
         observation = snapshot;
         report = next;
         status = $"Updated {snapshot.SeenUtc.ToLocalTime():HH:mm:ss}";
@@ -191,6 +195,7 @@ internal sealed partial class Feature : IDisposable
 
     private void Unavailable(string note)
     {
+        stockIndex = null;
         observation = null;
         report = new();
         status = note;
@@ -235,6 +240,7 @@ internal sealed partial class Feature : IDisposable
         if (inventory != null) inventory.InventoryChangedRaw -= Changed;
         if (unlocks != null) unlocks.Unlock -= Unlocked;
         if (client != null) client.Logout -= OnLogout;
+        DisconnectStock();
         try { readiness?.UnregisterFunc(); } catch { }
         signals?.Dispose();
         Reset();
