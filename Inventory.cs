@@ -5,6 +5,8 @@ namespace SentinelInventory;
 
 public sealed class Settings : SentinelPreferences
 {
+    public bool TrackChanges { get; set; } = true;
+    public Dictionary<string, Ledger> Ledgers { get; set; } = [];
     public bool Notifications { get; set; } = true;
     public bool WarnHub { get; set; } = true;
     public bool ProtectHq { get; set; } = true;
@@ -76,7 +78,7 @@ internal sealed record ItemInfo(uint Id, string Name, uint Category = 0, string 
     int Gil = 0, int Rarity = 0, bool Tradable = false, bool Market = false, bool Desynth = false,
     bool Delivery = false, bool Restricted = false, bool Material = false, bool Progression = false,
     uint Slot = 0, uint Jobs = 0, uint Level = 0, SupplyGroup Group = SupplyGroup.Item,
-    uint UnlockAction = 0, uint UnlockId = 0, Area SupplyArea = Area.Inventory)
+    uint UnlockAction = 0, uint UnlockId = 0, Area SupplyArea = Area.Inventory, int MaxStack=1)
 {
     public bool Gear => Slot != 0;
     public bool Known => Category != 0;
@@ -91,7 +93,7 @@ internal enum Finding
     Review = 2048
 }
 
-internal sealed record Location(string Name, long Quantity, DateTime SeenUtc, bool Cached);
+internal sealed record Location(string Name, long Quantity, DateTime SeenUtc, bool Cached, int Stacks=1);
 internal sealed record Result(ItemInfo Item, Quality Quality, long Total, Location[] Locations, Finding Findings,
     string[] Shields, string[] Reasons)
 {
@@ -176,7 +178,7 @@ internal static class Analyzer
     private sealed record Entry(Bag Bag, Stack Stack, bool Cached);
 
     public static Report Build(Observation observation, IEnumerable<Bag> remembered, Settings options,
-        Func<uint, ItemInfo> lookup, Func<ItemInfo, bool?> unlocked, Func<SupplyGroup, bool>? groupKnown = null)
+        Func<uint, ItemInfo> lookup, Func<ItemInfo, bool?> unlocked, Func<SupplyGroup, bool>? groupKnown = null, IReadOnlyDictionary<uint,string>? needs = null)
     {
         var live = observation.Loaded;
         var main = live.Where(x => x.Area == Area.Inventory).ToArray();
@@ -210,6 +212,7 @@ internal static class Analyzer
             var reasons = new List<string>();
             Finding flags = Finding.All;
             var details = entries.Aggregate(Detail.None, (mask, e) => mask | e.Stack.Detail);
+            if (needs?.TryGetValue(item.Id,out var reason)==true) shields.Add(reason);
             if (options.Favorites.Contains(item.Id)) { flags |= Finding.Favorite; shields.Add("Favorite"); }
             if (options.Protected.Contains(item.Id)) shields.Add("Always protected");
             if (options.Categories.Contains(item.Category)) shields.Add("Protected category");
@@ -267,7 +270,7 @@ internal static class Analyzer
                 var result = flags;
                 if (group.All(x => x.Cached)) locks.Add("Only seen in cached storage");
                 var locations = group.GroupBy(x => x.Bag).Select(g => new Location(g.Key.Label,
-                    g.Sum(x => (long)x.Stack.Quantity), g.Key.SeenUtc, g.First().Cached)).ToArray();
+                    g.Sum(x => (long)x.Stack.Quantity), g.Key.SeenUtc, g.First().Cached, g.Count())).ToArray();
                 if (locks.Count == 0)
                 {
                     if (item.Gil > 0) { result |= Finding.Vendor; why.Add($"Vendor · {item.Gil:N0} gil base price"); }

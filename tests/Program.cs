@@ -38,6 +38,19 @@ List<Bag> stored = [older];
 Report Analyze(Observation sample) => Analyzer.Build(sample, stored, options,
     id => lookup.GetValueOrDefault(id) ?? ItemInfo.Missing(id), item => item.Id switch { 400 => true, 401 => false, _ => null });
 var report = Analyze(snapshot);
+var reserved=Analyzer.Build(snapshot, stored,options,id=>lookup.GetValueOrDefault(id)??ItemInfo.Missing(id),item=>false,needs:new Dictionary<uint,string>{{100,"Workshop ×4"}});
+Check(reserved.Rows.First(r=>r.Item.Id==100).Shields.Contains("Workshop ×4"),"external reservation protects");
+var old=new Observation([bag1,bag2,older],null,now.AddSeconds(-3));
+var moved=new Observation([bag1 with {Items=[..bag1.Items.Skip(1)]},bag2 with {Items=[..bag2.Items,new Stack(100,3)]}],null,now);
+Check(!Ledger.Differences(old,moved,true).Any(),"page transfer and missing retainer do not fabricate history");
+var newBag=bag2 with {Items=[new Stack(100,3),new Stack(100,3,Quality.HQ)]};
+var delta=Ledger.Differences(old,new Observation([bag1,newBag],null,now),true).ToArray();
+Check(delta.Length==2 && delta.Sum(x=>x.Change)==0 && delta.Any(x=>Ledger.Match(x,"Iron Ore","Iron #100 inventory nq",3,2)),"HQ separated, searchable");
+Check(Ledger.Saved(4,90,30,Quality.HQ)==1 && Ledger.Saved(4,90,30,Quality.Collectable)==0,"merge only like stackable types");
+var journal=new Ledger {Space=[new(now.AddMinutes(-10),20),new(now.AddMinutes(-5),15),new(now,10)]};
+Check(journal.Forecast(now)==10 && journal.Forecast(now.AddHours(2))==null,"bounded trend");
+Check(!Feature.QualityJson(report,now,false).Contains("Retainer") && Feature.QualityJson(report,now,true).Contains("Retainer"),"remembered stock policy");
+
 Result Row(uint id) => report.Rows.Single(r => r.Item.Id == id);
 bool Has(uint id, Finding finding) => Row(id).Findings.HasFlag(finding);
 Check(report.Free == 128 && report.Capacity == 140, "Main bags alone determine free slots");
@@ -98,7 +111,7 @@ var settings = new Settings();
 using var feature = Demo.Create(settings);
 Check(feature.Summary() is { Length: <= 160 } text && text.Contains("28 free") && text.Contains("2 low"), "Live summary format");
 Check(!feature.Command("supplies") && settings.Page == 4 && feature.Command("refresh"), "Command navigation");
-Check(settings.Theme == Obsidian.Theme && feature.Pages.Length == 5, "Default theme and navigation");
+Check(settings.Theme == Obsidian.Theme && feature.Pages.Length == 7, "Default theme and navigation");
 feature.Dispose();
 Check(!feature.Summary().Contains("free"), "Disposal clears IPC snapshot");
 Check(snapshot.SameContents(snapshot with { SeenUtc = now.AddSeconds(1) }) &&

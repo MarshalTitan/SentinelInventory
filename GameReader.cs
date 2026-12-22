@@ -58,7 +58,7 @@ internal sealed class Catalog(IDataManager? data, IUnlockState? unlocks)
             Classify(key), action, parameter, key switch
             {
                 "Currency" => Area.Currency, "Crystal" or "Crystals" => Area.Crystals, _ => Area.Inventory
-            });
+            }, (int)Math.Clamp(item.StackSize,1,999999999));
         if (cache.Count > 8192) cache.Clear();
         return cache[id] = info;
     }

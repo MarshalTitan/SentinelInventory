@@ -17,7 +17,7 @@ public sealed class Plugin : IDalamudPlugin
         IGameInventory gameInventory,
         ICondition condition,
         INotificationManager notificationManager,
-        IUnlockState unlockState)
+        IUnlockState unlockState, ITextureProvider textures)
     {
         var settings = pi.GetPluginConfig() as Settings ?? new Settings();
         void Save() => pi.SavePluginConfig(settings);
@@ -27,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
             host = new SentinelHost(pi, commands, "SentinelInventory", "Sentinel Inventory", "/sinventory",
                 settings, Save, feature.Pages, feature.Draw, feature.ExtraDraw, feature.Command,
                 feature.Summary);
+            feature.Icons=new(textures,dataManager);
             feature.ConnectStock(pi, host.Reveal);
         }
         catch { feature.Dispose(); throw; }

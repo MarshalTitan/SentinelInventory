@@ -26,7 +26,7 @@ internal static class NativeUi
                 frames++;
             }) { Open = true };
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
-            foreach (var theme in new[] { 2, 1, 2 })
+            foreach (var theme in new[] { 0, 1, 2, 3, 4, 5 })
             foreach (var page in feature.Pages)
             foreach (var mini in new[] { false, true, false })
             {

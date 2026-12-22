@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.2</Version>
+    <Version>0.2.0.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Inventory</Name>
     <Punchline>Find items, review protected cleanup suggestions and track supplies.</Punchline>
-    <Description>Find items, review protected cleanup suggestions and track supplies. Use /sinventory to open Sentinel Inventory. Works independently of Sentinel Hub.</Description>
+    <Description>Review observed inventory changes, reserved materials, duplicate stacks and storage forecasts. Use /sinventory analysis or /sinventory history. Cleanup remains read-only.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelInventory</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelInventory/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;inventory</Tags>
@@ -18,7 +18,7 @@
     <Compile Remove="tests/**/*.cs" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.8.0.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.8.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.0]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.0]" />
   </ItemGroup>
 </Project>

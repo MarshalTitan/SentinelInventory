@@ -63,6 +63,7 @@ internal sealed partial class Feature
     {
         try
         {
+            ConnectLedger(pi,reveal);
             var endpoint = pi.GetIpcProvider<uint,string>("Sentinel.SentinelInventory.Stock.v1");
             endpoint.RegisterFunc(id =>
             {
@@ -97,6 +98,9 @@ internal sealed partial class Feature
     internal string SearchText => query;
     private void DisconnectStock()
     {
+        try { estimates?.UnregisterFunc(); } catch { }
+        try { planning?.Dispose(); } catch { }
+        try { qualityStock?.UnregisterFunc(); } catch { }
         try { stock?.UnregisterFunc(); } catch { }
         try { lookup?.UnregisterFunc(); } catch { }
     }

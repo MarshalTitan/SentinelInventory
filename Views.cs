@@ -10,7 +10,8 @@ internal sealed partial class Feature
     public ObsidianPage[] Pages { get; } =
     [
         new(0, "Overview", Icon.Grid), new(1, "Search", Icon.Search), new(2, "Cleanup", Icon.BagCheck),
-        new(3, "Protection", Icon.Shield), new(4, "Supplies", Icon.Bell)
+        new(3, "Protection", Icon.Shield), new(4, "Supplies", Icon.Bell),
+        new(5, "Analysis", Icon.Layers), new(6, "Item history", Icon.History)
     ];
 
     private static readonly (Finding Flag, string Label)[] Filters =
@@ -35,7 +36,7 @@ internal sealed partial class Feature
     {
         string title = page switch
         {
-            1 => "Inventory search", 2 => "Cleanup review", 3 => "Protection", 4 => "Supply watch", _ => "Inventory overview"
+            1 => "Inventory search", 2 => "Cleanup review", 3 => "Protection", 4 => "Supply watch", 5 => "Storage analysis", 6 => "Where did this item go?", _ => "Inventory overview"
         };
         c.Text(title, 6, 36, 34, c.Width - 170, bold: true);
         if (c.Button("Refresh", "Refresh", c.Width - 146, 14, 146, 42, Icon.History)) Refresh();
@@ -44,6 +45,8 @@ internal sealed partial class Feature
             case 1: case 2: Browser(c, page == 2); break;
             case 3: Protection(c); break;
             case 4: Supplies(c); break;
+            case 5: Analysis(c); break;
+            case 6: History(c); break;
             default: Overview(c); break;
         }
     }
@@ -188,6 +191,14 @@ internal sealed partial class Feature
             line.Text(detail, 66, 54, 18, c.Width - 110, Silver);
             line.Icon(open ? Icon.Down : Icon.Right, c.Width - 25, 54, 17, Silver);
             if (line.Hit($"Record{row.Item.Id}-{row.Quality}", 0, 0, c.Width, 76)) selected = open ? null : key;
+            if(Icons!=null && ImGui.IsItemHovered())
+            {
+                var info=row.Item;
+                int Count(Quality q)=>(int)Math.Min(int.MaxValue,report.Rows.FirstOrDefault(x=>x.Item.Id==info.Id && x.Quality==q)?.Total??0);
+                ItemInspector.Tooltip(Icons,new(info.Id,info.Name,info.CategoryName,Count(Quality.NQ),Count(Quality.HQ),
+                    Storage:string.Join(", ",row.Locations.Take(5).Select(x=>x.Name+(x.Cached?" (cached)":""))),
+                    Acquisition:reservations.GetValueOrDefault(info.Id,""),MarketEstimate:ledger?.Prices.GetValueOrDefault(info.Id,-1)??-1));
+            }
             y += 84;
             if (open) y = Details(c, y, row);
         }
@@ -212,6 +223,9 @@ internal sealed partial class Feature
         }
         var info = row.Item;
         Note($"#{info.Id}  ·  {info.CategoryName}  ·  {row.Quality}", Silver);
+        if(c.Button("ledger","Item history",24,y,168,39)){historyFilter="#"+info.Id;historyStart=0;options.Page=6;}
+        if(c.Button("compare","Compare clients",208,y,188,39)){Compare(info.Id);options.Page=5;}
+        y+=51;
         foreach (var shield in row.Shields) Note("Protected · " + shield, Mint);
         foreach (var reason in row.Reasons) Note(reason, Ink);
         foreach (var l in row.Locations)
@@ -269,6 +283,7 @@ internal sealed partial class Feature
             if (ImGui.Button("Clear snapshots"))
             {
                 options.Storage.Clear();
+                foreach(var log in options.Ledgers.Values)log.Changes.RemoveAll(x=>x.Remote);
                 remembered = [];
                 Edit();
                 confirmClear = false;

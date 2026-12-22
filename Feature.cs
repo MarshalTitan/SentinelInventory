@@ -79,7 +79,7 @@ internal sealed partial class Feature : IDisposable
         }
         options.Page = args.Trim().ToLowerInvariant() switch
         {
-            "overview" => 0, "search" => 1, "review" => 2, "protection" => 3, "supplies" => 4, _ => options.Page
+            "overview" => 0, "search" => 1, "review" => 2, "protection" => 3, "supplies" => 4, "analysis" => 5, "history" => 6, _ => options.Page
         };
         return false;
     }
@@ -122,6 +122,7 @@ internal sealed partial class Feature : IDisposable
             }
             bool atBell = conditions?[ConditionFlag.OccupiedSummoningBell] == true;
             if (atBell != wasAtBell) { dirty = true; wasAtBell = atBell; }
+            CheckNeeds(now);
             if (now < nextRead && !dirty) return;
             dirty = false;
             // Inventory events are coalesced. Bell transitions need a short poll even if storage is unchanged.
@@ -146,11 +147,13 @@ internal sealed partial class Feature : IDisposable
             {
                 checkedUtc = snapshot.SeenUtc;
                 stockIndex?.UpdateTime(checkedUtc);
+                if(options.TrackChanges && ledger!=null && (ledger.Space.Count==0 || (checkedUtc-ledger.Space[^1].Utc).TotalMinutes>=5))
+                { ledger.Track(null,snapshot,report.Free,options.RememberStorage);pendingSave=true; }
                 status = $"Checked {snapshot.SeenUtc.ToLocalTime():HH:mm:ss}";
                 return;
             }
             forceAnalysis = false;
-            Publish(snapshot, Analyzer.Build(snapshot, remembered, options, catalog.Lookup, catalog.Unlocked, catalog.GroupKnown));
+            Publish(snapshot, Analyzer.Build(snapshot, remembered, options, catalog.Lookup, catalog.Unlocked, catalog.GroupKnown, reservations));
             failed = false;
         }
         catch
@@ -171,6 +174,7 @@ internal sealed partial class Feature : IDisposable
 
     internal void Publish(Observation snapshot, Report next)
     {
+        ObserveLedger(snapshot,next);
         checkedUtc = snapshot.SeenUtc;
         stockIndex = null;
         observation = snapshot;
@@ -208,6 +212,7 @@ internal sealed partial class Feature : IDisposable
         if (pendingSave) Save();
         Unavailable("Waiting for all four inventory bags");
         reader.Reset();
+        ResetLedger();
         character = 0;
         localId = "";
         activeAlerts.Clear();
