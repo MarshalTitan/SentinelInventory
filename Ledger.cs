@@ -185,8 +185,32 @@ internal sealed partial class Feature
         historyStart=historyMinimum=historyDirection=analysisStart=marketUnit=0;
         analysisItem=0;clearLog=false;
     }
+    private string replacement="";
+    private string ReplacementCost(uint item)
+    {
+        const string missing="No verified gil offer. Check other currencies in Exchange.";
+        try
+        {
+            var gate=bridge?.GetIpcSubscriber<string,string>(Production.VendorOrder);
+            if(gate?.HasFunction!=true)return "Enable Exchange for vendor costs.";
+            var reply=gate.InvokeFunc(JsonSerializer.Serialize(new{Op="vendors",Item=item,Currency=1,Offset=0}));
+            if(reply is not {Length: >0 and <=262144})return missing;
+            using var doc=JsonDocument.Parse(reply,new(){MaxDepth=12});
+            var root=doc.RootElement;
+            if(root.GetProperty("Status").GetString()!="Completed")return missing;
+            foreach(var row in root.GetProperty("Rows").EnumerateArray())
+            {
+                if(row.GetProperty("Item").GetUInt32()!=item || row.GetProperty("Currency").GetUInt32()!=1)continue;
+                long cost=row.GetProperty("Cost").GetInt64(),yieldCount=row.GetProperty("Yield").GetInt64();
+                if(cost>0 && yieldCount>0)return $"NPC replacement · {cost:N0} gil for {yieldCount:N0} · {cost/(double)yieldCount:N2} each";
+            }
+        }
+        catch { }
+        return missing;
+    }
     private void Compare(uint item)
     {
+        replacement=ReplacementCost(item);
         analysisItem=item;marketUnit=ledger?.Prices.GetValueOrDefault(item)??0;
         comparison="Roster comparison unavailable";
         try

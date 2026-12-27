@@ -62,6 +62,16 @@ internal sealed partial class Feature
         if(analysisItem!=0)
         {
             Text(catalog.Lookup(analysisItem).Name,Ink);
+            Text(replacement,Silver);
+            if(c.Button("replaceCost","Find vendors",4,y,215,40))
+            {
+                try
+                {
+                    var search=bridge?.GetIpcSubscriber<uint,bool>(SentinelCore.Ipc.Production.VendorSearch);
+                    if(search?.HasFunction!=true || !search.InvokeFunc(analysisItem))replacement="Check Exchange availability and item coverage.";
+                }catch {replacement="Vendor search unavailable.";}
+            }
+            y+=48;
             foreach(var line in comparison.Split(" · "))Text(line);
             c.Cursor(6,y);ImGui.SetNextItemWidth(c.Width*.4f*c.Scale);
             if(ImGui.InputInt("Est. gil each",ref marketUnit))marketUnit=Math.Clamp(marketUnit,0,999999999);
